@@ -84,7 +84,9 @@ async function* strippedXml() {
   }
   buffer+=decoder.decode();
   if (buffer) yield buffer;
-  if (!map.size) throw Error('No EPG programme descriptions found');
+  if (!map.size) {
+  console.warn('[EPG TV] Описаний нет, продолжаем без них');
+}
   console.log('[EPG TV] Processed XMLTV, with descriptions from '+map.size+' channels');
 }
 
