@@ -12,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: aqua-tv-pages
+  group: aqua-tv-pages-recovery
   cancel-in-progress: false
 
 jobs:
