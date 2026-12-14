@@ -55,7 +55,7 @@ function snapshot(){
 }
 // Live streams sometimes expose no advancing playback clock. In that case
 // recover only on explicit errors, sustained buffering, or failed preparation.
-var WATCHDOG_INTERVAL=1000,PREPARE_AFTER=40000;
+var WATCHDOG_INTERVAL=1000,PREPARE_AFTER=40000,CLOCK_STALL_MIN=5000;
 // First restart is nearly immediate. Subsequent failed starts slow down.
 // After ten unsuccessful attempts, protect the provider with 2/5/10-minute
 // cooldowns. The per-channel counter resets only after 60s of stable playback.
@@ -128,8 +128,8 @@ function watchPlayback(){
    try{observeTime(player.getCurrentTime());}catch(ignore){}
  }
  // Buffering uses a separate precise timer; never double-trigger while buffering.
- if(state==='PLAYING'&&!bufferingAt&&observedProgress&&lastProgressAt&&now-lastProgressAt>recoverySeconds*1000){
-   scheduleReconnect('Playback time stopped advancing for '+recoverySeconds+' seconds');return;
+ if(state==='PLAYING'&&!bufferingAt&&observedProgress&&lastProgressAt&&now-lastProgressAt>Math.max(CLOCK_STALL_MIN,recoverySeconds*1000)){
+   scheduleReconnect('Playback time stopped advancing for '+Math.max(CLOCK_STALL_MIN,recoverySeconds*1000)/1000+' seconds');return;
  }
  if((state==='IDLE'||state==='READY'||state==='NONE'||state==='PAUSED')&&now-openedAt>PREPARE_AFTER){
    scheduleReconnect('AVPlay remained in '+state);return;
@@ -173,7 +173,8 @@ function play(url,retrying){
  activeUrl=url;openedAt=Date.now();bufferingAt=0;lastMediaTime=null;lastSnapshotAt=0;stableSince=0;
  lastProgressAt=0;observedProgress=false;recoveryProgressCount=0;
  var token=++generation;
- try{player.stop();}catch(e){}try{player.close();}catch(e){}
+ try{player.stop();}catch(e){diagnostic('AVPLAY_STOP_ERROR',safeError(e));}
+ try{player.close();}catch(e){diagnostic('AVPLAY_CLOSE_ERROR',safeError(e));}
  try{
    player.open(url);
    player.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN');
